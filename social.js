@@ -17,7 +17,7 @@ const ready=(async()=>{
   const {data}=await sb.auth.getSession();await setUser(data.session?.user);
   sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'||ev==='USER_UPDATED')setUser(s?.user).then(()=>MT.render())});
  }catch(e){off=true;offWhy='err'}
- finally{MT.render()}
+ finally{if(['discos','disco','perfil','lista'].includes(S.view))MT.render()}
 })();
 async function setUser(u){if(!u){me=null;return}const {data}=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();me={u,p:data}}
 
@@ -26,7 +26,7 @@ let last=0;const mbCache=new Map();
 async function mb(path){
  if(mbCache.has(path))return mbCache.get(path);
  const w=Math.max(0,last+1100-Date.now());last=Date.now()+w;if(w)await new Promise(r=>setTimeout(r,w));
- const r=await fetch('https://musicbrainz.org/ws/2/'+path+(path.includes('?')?'&':'?')+'fmt=json');
+ let r;for(let i=0;i<4;i++){r=await fetch('https://musicbrainz.org/ws/2/'+path+(path.includes('?')?'&':'?')+'fmt=json');if(r.status!==503&&r.status!==429)break;await new Promise(z=>setTimeout(z,1500*(i+1)));last=Date.now()}
  if(!r.ok)throw new Error('MusicBrainz '+r.status);const j=await r.json();mbCache.set(path,j);return j;
 }
 const credit=ac=>(ac||[]).map(a=>a.name+(a.joinphrase||'')).join('');

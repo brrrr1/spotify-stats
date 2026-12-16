@@ -347,7 +347,7 @@ async function access(){let t=tok.get();if(!t)return null;if(Date.now()>t.e-6e4)
 async function api(p){const a=await access();if(!a)throw Object.assign(new Error('sin sesión'),{code:401});const r=await fetch('https://api.spotify.com/v1'+p,{headers:{Authorization:'Bearer '+a}});if(r.status===204)return null;if(!r.ok)throw Object.assign(new Error('error '+r.status),{code:r.status});return r.json()}
 async function loadLive(){
  if(!tok.get())return;
- S.loading=true;S.liveErr='';render();
+ S.loading=true;S.liveErr='';if(S.view==='inicio'||S.view==='cuenta')render();
  const R=['short_term','medium_term','long_term'];
  try{
   const me=await api('/me');
@@ -361,7 +361,7 @@ async function loadLive(){
   else if(e.code===403)S.liveErr='Spotify no deja a esta cuenta usar la app. En modo desarrollo, el dueño tiene que añadirla como usuario en su panel (máximo 5).';
   else S.liveErr='Spotify no respondió ('+e.message+'). Prueba de nuevo en un rato.';
  }
- S.loading=false;render();
+ S.loading=false;if(!['discos','disco','perfil','lista'].includes(S.view)||!S.live)render();
 }
 
 /* ===== guardado local ===== */
