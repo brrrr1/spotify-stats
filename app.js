@@ -132,14 +132,23 @@ function liveHero(){
  let dec='—';if(yrs.length){const c=new Map();yrs.forEach(y=>{const d=Math.floor(y/10)*10;c.set(d,(c.get(d)||0)+1)});dec='Los '+String([...c].reduce((a,b)=>b[1]>a[1]?b:a)[0]).slice(2)}
  const ra=new Set(L.recent.map(x=>x.track?.artists?.[0]?.id));
  const hr=Array(24).fill(0);L.recent.forEach(x=>hr[new Date(x.played_at).getHours()]++);
- const K=[[N(A.filter(a=>mid.has(a.id)&&lid.has(a.id)).length),'artistas que nunca faltan'],[N(A.filter(a=>!lid.has(a.id)).length),'artistas nuevos en tu radar'],[esc(dec),'tu década (top del año)'],[N(ra.size),'artistas en tus últimas 50'],[T.length?pct(T.filter(t=>t.explicit).length,T.length):'—','canciones explícitas en tu top']];
+ const lib=L.lib||{},K=[...(lib.tracks!=null?[[N(lib.tracks),'canciones guardadas']]:[]),...(lib.albums!=null?[[N(lib.albums),'álbumes guardados']]:[]),...(lib.artists!=null?[[N(lib.artists),'artistas que sigues']]:[]),...(lib.plTotal!=null?[[N(lib.plTotal),'playlists']]:[]),[N(A.filter(a=>mid.has(a.id)&&lid.has(a.id)).length),'artistas que nunca faltan'],[N(A.filter(a=>!lid.has(a.id)).length),'artistas nuevos en tu radar'],[esc(dec),'tu década (top del año)'],[N(ra.size),'artistas en tus últimas 50'],[T.length?pct(T.filter(t=>t.explicit).length,T.length):'—','canciones explícitas en tu top']];
  return`<header class="hero"><div class="w"><span class="tag">Hola, ${esc(L.me.display_name||L.me.id)} · tu Spotify ahora</span><h1>${A[0]?`Tu nº 1 ahora mismo es ${esc(A[0].name)}`:'Aún no tienes top este mes'}</h1><p class="sub">${T[0]?`Tu canción de las últimas 4 semanas es «${esc(T[0].name)}» de ${esc(artists(T[0]))}.`:''}${LA[0]?` En el último año manda ${esc(LA[0].name)}.`:''}</p><div class="acts"><a class="btn dark" href="#top">Ver mis tops</a></div>${kpis(K)}<h3 style="font-size:17px;margin-bottom:8px">Tus últimas 50 canciones, por hora</h3>${barsHTML(hr.map((v,k)=>[k,v,`${k}:00 · ${v} canciones`]),['0:00','23:00'],'capL')}<div class="cap" id="capL">Toca una barra.</div></div></header>`;
 }
+const mmss=ms=>`${Math.floor(ms/6e4)}:${String(Math.floor(ms/1e3)%60).padStart(2,'0')}`;
+const devType=t=>({computer:'ordenador',smartphone:'móvil',speaker:'altavoz',tv:'tele',tablet:'tablet',castvideo:'Chromecast',castaudio:'altavoz',automobile:'coche',gameconsole:'consola'}[String(t).toLowerCase()]||String(t||'').toLowerCase());
+const hasScope=s=>(tok.get()?.s||'').split(' ').includes(s);
 function nowRecent(){
- const L=S.live,n=L.now?.item;
- const now=n?`<div class="card now" style="margin-bottom:18px"><img alt="" src="${esc(n.album?.images?.[1]?.url||n.album?.images?.[0]?.url||'')}"><div><div class="mut small">${L.now.is_playing?'Sonando ahora':'En pausa'}</div><b>${esc(n.name)}</b><div class="mut">${esc(artists(n))}</div></div></div>`:'';
- const rec=L.recent.slice(0,12).map(x=>`<li><a href="${esc(x.track.external_urls?.spotify||'#')}"><span class="n small">${esc(ago(Date.parse(x.played_at)))}</span><img alt="" src="${img(x.track)}"><div><div class="t">${esc(x.track.name)}</div><div class="s">${esc(artists(x.track))}</div></div><span></span></a></li>`).join('');
- return`<div class="w pad">${now}<h2 style="margin-bottom:12px">Lo último que has escuchado</h2><ol class="rank img recent">${rec||'<li><span></span><span></span><div class="mut">Nada reciente.</div><span></span></li>'}</ol></div>`;
+ const L=S.live,P=L.player,n=(P&&P.item)||L.now?.item;let now='';
+ if(n){const prog=P?.progress_ms??L.now?.progress_ms,dur=n.duration_ms||1,playing=P?P.is_playing:L.now?.is_playing;
+  now=`<div class="card now" style="margin-bottom:18px"><img alt="" src="${esc(n.album?.images?.[1]?.url||n.album?.images?.[0]?.url||'')}"><div style="flex:1"><div class="mut small">${playing?'Sonando ahora':'En pausa'}${P?.device?` en ${esc(P.device.name)} (${esc(devType(P.device.type))}${P.device.volume_percent!=null?`, volumen ${P.device.volume_percent} %`:''})`:''}${P?.shuffle_state?' · aleatorio':''}${P&&P.repeat_state&&P.repeat_state!=='off'?' · repetición':''}</div><b>${esc(n.name)}</b><div class="mut">${esc(artists(n))}${n.album?.name?' · '+esc(n.album.name):''}</div>${prog!=null?`<div class="prog"><i style="width:${Math.min(100,prog/dur*100)}%"></i></div><div class="mut small">${mmss(prog)} / ${mmss(dur)}</div>`:''}</div></div>`}
+ const ctx=x=>x.context?({playlist:'desde una playlist',album:'desde el álbum',artist:'desde el artista',collection:'desde tus me gusta',show:'desde un podcast'}[x.context.type]||''):'';
+ const li=x=>`<li><a href="${esc(x.track.external_urls?.spotify||'#')}"><span class="n small">${esc(ago(Date.parse(x.played_at)))}</span><img alt="" src="${img(x.track)}"><div><div class="t">${esc(x.track.name)}</div><div class="s">${esc(artists(x.track))}${ctx(x)?' · '+ctx(x):''}</div></div><span class="v small">${new Date(x.played_at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</span></a></li>`;
+ const R=L.recent,lib=L.lib||{};
+ const pls=(lib.pl||[]).slice(0,24).map(p=>`<a class="alb" href="${esc(p.external_urls?.spotify||'#')}"><img class="cv" loading="lazy" alt="" src="${esc(p.images?.[0]?.url||'')}"><b>${esc(p.name)}</b><span>${p.tracks?.total??p.items?.total??'?'} canciones · ${p.owner?.id===L.me.id?'tuya':'de '+esc(p.owner?.display_name||p.owner?.id||'')}</span></a>`).join('');
+ const scopeMsg=!hasScope('user-library-read')?`<div class="card" style="margin-top:24px"><b>Hay más datos de tu Spotify disponibles.</b> <span class="mut">Vuelve a conectar para ver tu biblioteca, tus playlists y en qué dispositivo suena.</span> <button class="pri" data-act="login" style="margin-top:10px">Reconectar con Spotify</button></div>`:'';
+ return`<div class="w pad">${now}<h2 style="margin-bottom:12px">Lo último que has escuchado</h2><ol class="rank img recent">${R.slice(0,10).map(li).join('')||'<li><span></span><span></span><div class="mut">Nada reciente.</div><span></span></li>'}</ol>${R.length>10?`<details><summary>Ver las ${R.length} últimas</summary><ol class="rank img recent" style="margin-top:8px">${R.slice(10).map(li).join('')}</ol></details>`:''}
+ ${pls?`<h2 style="margin:30px 0 4px">Tus playlists</h2><p class="mut small">${N(lib.plTotal||lib.pl.length)} en total.</p><div class="albs">${pls}</div>`:''}${scopeMsg}</div>`;
 }
 function histBlock(isHero){
  const P=view(),M=music(P),ms=sum(M,p=>p.ms),arts=agg(M,KF.artist),trks=agg(M,KF.track),albs=agg(M,KF.album);
@@ -167,10 +176,16 @@ function rTop(){
   <input type="search" id="q" placeholder="Buscar en todo tu historial…" value="${esc(S.q)}" autocomplete="off" aria-label="Buscar" style="max-width:460px">
   <p class="mut small" style="margin:8px 0 12px">Toca una fila para ver su ficha. Una reproducción cuenta desde 30 segundos.</p><ol class="rank" id="rank">${rankHTML()}</ol>`;
  }else{
-  const A=S.live.A[S.range],T=S.live.T[S.range];
-  h+=`<div class="chips">${[['short_term','4 semanas'],['medium_term','6 meses'],['long_term','Un año']].map(([v,l])=>`<button data-range="${v}" class="${S.range===v?'on':''}">${l}</button>`).join('')}</div>
-  <div class="two"><div><h3 style="margin-bottom:10px">Artistas</h3><ol class="rank img">${A.slice(0,30).map((a,i)=>`<li><a href="${esc(a.external_urls?.spotify||'#')}"><span class="n">${i+1}</span><img alt="" src="${img(a)}"><div><div class="t">${esc(a.name)}</div><div class="s">${esc((a.genres||[]).slice(0,2).join(', '))}</div></div><span></span></a></li>`).join('')||'<li><span></span><span></span><div class="mut">Sin datos aún</div><span></span></li>'}</ol></div>
-  <div><h3 style="margin-bottom:10px">Canciones</h3><ol class="rank img">${T.slice(0,30).map((t,i)=>`<li><a href="${esc(t.external_urls?.spotify||'#')}"><span class="n">${i+1}</span><img alt="" src="${img(t)}"><div><div class="t">${esc(t.name)}</div><div class="s">${esc(artists(t))}</div></div><span class="v small">${Math.floor(t.duration_ms/6e4)}:${String(Math.floor(t.duration_ms/1e3)%60).padStart(2,'0')}</span></a></li>`).join('')||'<li><span></span><span></span><div class="mut">Sin datos aún</div><span></span></li>'}</ol></div></div>`;
+  const L=S.live,A=L.A[S.range],T=L.T[S.range],cmp={short_term:'medium_term',medium_term:'long_term'}[S.range];
+  const pos=arr=>new Map(arr.map((x,i)=>[x.id,i])),pa=cmp?pos(L.A[cmp]):null,pt=cmp?pos(L.T[cmp]):null;
+  const mv=(m,id,i)=>{if(!m)return'';if(!m.has(id))return'<em class="mv nw">nuevo</em>';const d=m.get(id)-i;return d>0?`<em class="mv up">▲${d}</em>`:d<0?`<em class="mv dn">▼${-d}</em>`:'<em class="mv">=</em>'};
+  const al=new Map();T.forEach((t,i)=>{const a=t.album;if(!a?.id)return;const o=al.get(a.id)||{a,sc:0,n:0};o.sc+=50-i;o.n++;al.set(a.id,o)});const AL=[...al.values()].sort((x,y)=>y.sc-x.sc).slice(0,25);
+  const yr=t=>parseInt(t.album?.release_date||t.release_date)||'';
+  const none='<li><span></span><span></span><div class="mut">Sin datos aún</div><span></span></li>';
+  h+=`<div class="chips">${[['short_term','4 semanas'],['medium_term','6 meses'],['long_term','Un año']].map(([v,l])=>`<button data-range="${v}" class="${S.range===v?'on':''}">${l}</button>`).join('')}</div>${cmp?`<p class="mut small" style="margin-top:-4px">Las flechas comparan con tu top de ${cmp==='medium_term'?'6 meses':'un año'}.</p>`:''}
+  <div class="three"><div><h3 style="margin-bottom:10px">Artistas</h3><ol class="rank img">${A.map((a,i)=>`<li><a href="${esc(a.external_urls?.spotify||'#')}"><span class="n">${i+1}</span><img alt="" loading="lazy" src="${img(a)}"><div><div class="t">${esc(a.name)}</div><div class="s">${esc((a.genres||[]).slice(0,3).join(', '))}</div></div><span class="v">${mv(pa,a.id,i)}</span></a></li>`).join('')||none}</ol></div>
+  <div><h3 style="margin-bottom:10px">Canciones</h3><ol class="rank img">${T.map((t,i)=>`<li><a href="${esc(t.external_urls?.spotify||'#')}"><span class="n">${i+1}</span><img alt="" loading="lazy" src="${img(t)}"><div><div class="t">${esc(t.name)}${t.explicit?' <em class="ex">E</em>':''}</div><div class="s">${esc(artists(t))} · ${esc(t.album?.name||'')}${yr(t)?' ('+yr(t)+')':''}</div></div><span class="v small">${mv(pt,t.id,i)}<small>${mmss(t.duration_ms)}</small></span></a></li>`).join('')||none}</ol></div>
+  <div><h3 style="margin-bottom:10px">Álbumes de tu top</h3><ol class="rank img">${AL.map((o,i)=>`<li><a href="${esc(o.a.external_urls?.spotify||'#')}"><span class="n">${i+1}</span><img alt="" loading="lazy" src="${img(o.a)}"><div><div class="t">${esc(o.a.name)}</div><div class="s">${esc(artists(o.a))}${yr(o.a)?' · '+yr(o.a):''} · ${o.n} ${o.n>1?'canciones':'canción'} en tu top</div></div><span></span></a></li>`).join('')||none}</ol></div></div>`;
  }
  return h+'</div>';
 }
@@ -259,13 +274,19 @@ function liveCur(){
   const ft=T.filter(t=>(t.artists||[]).length>1).length;add('Colaboraciones',pct(ft,T.length),'De tu top del año son canciones con más de un artista.')}
  const gn=new Map();L.A.long_term.forEach((a,i)=>(a.genres||[]).forEach(g=>gn.set(g,(gn.get(g)||0)+(50-i))));if(gn.size){const g=[...gn].sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);add('Tus géneros',g[0],g.length>1?'También: '+g.slice(1).join(', ')+'.':'')}
  if(L.recent.length>1){const t0=Date.parse(L.recent[L.recent.length-1].played_at),t1=Date.parse(L.recent[0].played_at);add('Ritmo reciente',fH(t1-t0),`Es lo que has tardado en escuchar tus últimas ${L.recent.length} canciones.`)}
+ const TL=L.T.long_term;if(TL.length){const tot=sum(TL,t=>t.duration_ms);add('Tu top del año seguido',fH(tot),`Es lo que dura escuchar tus ${TL.length} canciones más escuchadas del año una detrás de otra.`);
+  const newest=TL.filter(t=>t.album?.release_date).sort((a,b)=>String(b.album.release_date).localeCompare(String(a.album.release_date)))[0];if(newest)add('La más reciente de tu top',`«${newest.name}»`,`Salió el ${new Date(newest.album.release_date+(newest.album.release_date.length===4?'-01-01':'')).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}.`);
+  const va=new Set(TL.flatMap(t=>(t.artists||[]).map(a=>a.id)));add('Variedad',`${N(va.size)} artistas`,`Distintos en tus ${TL.length} canciones top del año.`);
+  const ex=L.T.short_term.filter(t=>!L.T.long_term.some(x=>x.id===t.id));if(L.T.short_term.length)add('Canciones nuevas en tu vida',N(ex.length),`De tus ${L.T.short_term.length} canciones del mes no estaban en tu top del año.`)}
+ if(L.lib?.tracks){add('Tu biblioteca',`${N(L.lib.tracks)} canciones`,`Unas ${fH(L.lib.tracks*210e3)} de música guardada, a unos 3,5 minutos por canción.`)}
+ if(L.lib?.pl?.length){const own=L.lib.pl.filter(p=>p.owner?.id===L.me.id).length;add('Playlists',`${own} tuyas`,`Y sigues ${L.lib.pl.length-own} de otras personas (de las primeras ${L.lib.pl.length}).`)}
  return C.join('');
 }
 
 /* ===== CUENTA ===== */
 function rCuenta(){
  const L=S.live;let sp;
- if(L)sp=`<div class="who"><img alt="" src="${img(L.me)}"><div><b style="font-size:19px">${esc(L.me.display_name||L.me.id)}</b><div class="mut">Spotify ${esc(L.me.product==='premium'?'Premium':L.me.product||'')} · conectado</div></div></div><button data-act="refresh">Actualizar datos</button> <button data-act="logout">Desconectar</button>`;
+ if(L)sp=(hasScope('user-library-read')?'':`<p class="card" style="margin:0 0 12px"><b>Reconecta</b> para dar permiso a ver tu biblioteca, tus playlists y tu reproductor. <button class="pri" data-act="login" style="margin-top:8px">Reconectar</button></p>`)+`<div class="who"><img alt="" src="${img(L.me)}"><div><b style="font-size:19px">${esc(L.me.display_name||L.me.id)}</b><div class="mut">Spotify ${esc(L.me.product==='premium'?'Premium':L.me.product||'')} · conectado</div></div></div><button data-act="refresh">Actualizar datos</button> <button data-act="logout">Desconectar</button>`;
  else sp=`<p class="mut">Inicia sesión con Spotify para ver tus tops, lo que suena y tus últimas canciones.</p>${S.liveErr?`<p><b>Último error:</b> ${esc(S.liveErr)}</p>`:''}<button class="pri" data-act="login">${S.loading?'Conectando…':'Conectar con Spotify'}</button>`;
  sp+=`<details><summary>Ajustes avanzados</summary><p class="mut small">Spotify limita cada app en modo desarrollo a 5 usuarios, que el dueño debe añadir en su panel. Si alguien quiere usar su propia app de Spotify, puede poner aquí su Client ID. Redirect URI: <code>${esc(REDIR)}</code></p><input type="text" id="cid" value="${esc(ls.get('sp_cid')||CFG.clientId||'')}" autocomplete="off" spellcheck="false" aria-label="Client ID"><button data-act="savecid" style="margin-top:8px">Guardar Client ID</button></details>`;
  const hist=`<label class="drop" id="drop"><b>Suelta aquí tu ZIP o tus JSON</b><span class="mut">o toca para elegirlos</span></label><div class="status" id="status">${esc(status||(S.src==='file'?`Usando tu historial guardado: ${N(S.plays.length)} reproducciones.`:''))}</div>${S.src==='file'?'<button data-act="del">Borrar mi historial de este navegador</button>':''}
@@ -275,7 +296,7 @@ function rCuenta(){
 
 /* ===== router ===== */
 const VIEWS={inicio:rInicio,top:rTop,habitos:rHab,curiosidades:rCur,cuenta:rCuenta};
-const STATS=['top','habitos','curiosidades'],NAVOF={habitos:'top',curiosidades:'top',disco:'discos',lista:'perfil'};
+const STATS=['top','habitos','curiosidades'],NAVOF={habitos:'top',curiosidades:'top',disco:'discos',artista:'discos',lista:'perfil'};
 const statsNav=v=>`<div class="w subnav"><div class="chips">${[['top','Tops'],['habitos','Hábitos'],['curiosidades','Curiosidades']].map(([k,l])=>`<a class="btn${k===v?' on':''}" href="#${k}">${l}</a>`).join('')}</div></div>`;
 function render(){
  const v=S.view;if(!document.getElementById(v)){const s=document.createElement('section');s.className='view';s.id=v;$('main').appendChild(s)}
@@ -318,12 +339,12 @@ const closeDlg=()=>$('#dlg').classList.remove('on');
 
 /* ===== Spotify (PKCE) ===== */
 const REDIR=location.origin+location.pathname;
-const SCOPES='user-top-read user-read-recently-played user-read-currently-playing user-read-private';
+const SCOPES='user-top-read user-read-recently-played user-read-currently-playing user-read-playback-state user-read-private user-library-read user-follow-read playlist-read-private playlist-read-collaborative';
 let CFG={};
 const cfgP=(window.fetch?fetch('config.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}):Promise.resolve({})).then(j=>{CFG=j||{}}).catch(()=>{});
 const cid=()=>ls.get('sp_cid')||CFG.clientId||'';
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const tok={get(){try{return JSON.parse(ls.get('mt_tok')||'null')}catch(e){return null}},set(j){const o=this.get();ls.set('mt_tok',JSON.stringify({a:j.access_token,r:j.refresh_token||o?.r,e:Date.now()+(j.expires_in||3600)*1e3}))},del(){ls.del('mt_tok')}};
+const tok={get(){try{return JSON.parse(ls.get('mt_tok')||'null')}catch(e){return null}},set(j){const o=this.get();ls.set('mt_tok',JSON.stringify({a:j.access_token,r:j.refresh_token||o?.r,s:j.scope||o?.s||'',e:Date.now()+(j.expires_in||3600)*1e3}))},del(){ls.del('mt_tok')}};
 async function login(){
  await cfgP;const c=cid();if(!c){S.view='cuenta';go('cuenta');return}
  if(!(location.protocol==='https:'||location.hostname==='127.0.0.1')||window.self!==window.top){S.liveErr='Abre la página en https://brrrr1.github.io/spotify-stats/ para conectar.';render();return}
@@ -351,9 +372,9 @@ async function loadLive(){
  const R=['short_term','medium_term','long_term'];
  try{
   const me=await api('/me');
-  const res=await Promise.allSettled([api('/me/player/currently-playing'),api('/me/player/recently-played?limit=50'),...R.map(r=>api('/me/top/artists?limit=50&time_range='+r)),...R.map(r=>api('/me/top/tracks?limit=50&time_range='+r))]);
+  const res=await Promise.allSettled([api('/me/player/currently-playing'),api('/me/player/recently-played?limit=50'),...R.map(r=>api('/me/top/artists?limit=50&time_range='+r)),...R.map(r=>api('/me/top/tracks?limit=50&time_range='+r)),api('/me/player'),api('/me/tracks?limit=1'),api('/me/albums?limit=1'),api('/me/following?type=artist&limit=1'),api('/me/playlists?limit=50')]);
   const v=i=>res[i].status==='fulfilled'?res[i].value:null;
-  S.live={me,now:v(0),recent:v(1)?.items||[],A:{},T:{}};R.forEach((r,i)=>{S.live.A[r]=v(2+i)?.items||[];S.live.T[r]=v(5+i)?.items||[]});
+  S.live={me,now:v(0),recent:v(1)?.items||[],A:{},T:{},player:v(8),lib:{tracks:v(9)?.total,albums:v(10)?.total,artists:v(11)?.artists?.total,pl:v(12)?.items||[],plTotal:v(12)?.total}};R.forEach((r,i)=>{S.live.A[r]=v(2+i)?.items||[];S.live.T[r]=v(5+i)?.items||[]});
   if(S.src==='demo'){S.plays=[];S.src=null}
  }catch(e){
   S.live=null;
@@ -361,7 +382,7 @@ async function loadLive(){
   else if(e.code===403)S.liveErr='Spotify no deja a esta cuenta usar la app. En modo desarrollo, el dueño tiene que añadirla como usuario en su panel (máximo 5).';
   else S.liveErr='Spotify no respondió ('+e.message+'). Prueba de nuevo en un rato.';
  }
- S.loading=false;if(!['discos','disco','perfil','lista'].includes(S.view)||!S.live)render();
+ S.loading=false;if(!['discos','disco','perfil','lista','artista'].includes(S.view)||!S.live)render();
 }
 
 /* ===== guardado local ===== */
