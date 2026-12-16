@@ -124,7 +124,7 @@ function rInicio(){
 }
 function onboard(){
  return`<header class="hero"><div class="w"><span class="tag">Music Tracker</span><h1>Tu música, contada con datos</h1><p class="sub">Conecta tu Spotify para ver tus tops al momento, o importa tu historial completo para ver horas, hábitos y récords de todos tus años.</p><div class="acts"><button class="dark" data-act="login">Conectar con Spotify</button><button class="dark" data-act="import" style="background:transparent;color:var(--blk);box-shadow:inset 0 0 0 2px var(--blk)">Importar historial</button><a href="#" class="link" data-act="demo">Ver un ejemplo</a></div></div></header>
- <div class="w pad"><div class="feat"><div><b>En directo</b><span class="mut">Tu top de 4 semanas, 6 meses y un año, lo que suena ahora y tus últimas canciones.</span></div><div><b>Historial completo</b><span class="mut">Horas totales, mapa de calor, rachas, sesiones, saltos y una ficha para cada artista, álbum y canción.</span></div><div><b>Muy pronto</b><span class="mut">Puntúa y reseña discos, lleva tu diario de escuchas, haz listas y sigue a tus amigos.</span></div></div></div>`;
+ <div class="w pad"><div class="feat"><div><b>En directo</b><span class="mut">Tu top de 4 semanas, 6 meses y un año, lo que suena ahora y tus últimas canciones.</span></div><div><b>Historial completo</b><span class="mut">Horas totales, mapa de calor, rachas, sesiones, saltos y una ficha para cada artista, álbum y canción.</span></div><div><b>Discos y reseñas</b><span class="mut">Puntúa y reseña discos, lleva tu diario de escuchas, haz listas y sigue a tus amigos. <a href="#discos">Empezar</a></span></div></div></div>`;
 }
 function liveHero(){
  const L=S.live,A=L.A.short_term,T=L.T.short_term,LA=L.A.long_term,lid=new Set(LA.map(a=>a.id)),mid=new Set(L.A.medium_term.map(a=>a.id));
@@ -270,18 +270,22 @@ function rCuenta(){
  sp+=`<details><summary>Ajustes avanzados</summary><p class="mut small">Spotify limita cada app en modo desarrollo a 5 usuarios, que el dueño debe añadir en su panel. Si alguien quiere usar su propia app de Spotify, puede poner aquí su Client ID. Redirect URI: <code>${esc(REDIR)}</code></p><input type="text" id="cid" value="${esc(ls.get('sp_cid')||CFG.clientId||'')}" autocomplete="off" spellcheck="false" aria-label="Client ID"><button data-act="savecid" style="margin-top:8px">Guardar Client ID</button></details>`;
  const hist=`<label class="drop" id="drop"><b>Suelta aquí tu ZIP o tus JSON</b><span class="mut">o toca para elegirlos</span></label><div class="status" id="status">${esc(status||(S.src==='file'?`Usando tu historial guardado: ${N(S.plays.length)} reproducciones.`:''))}</div>${S.src==='file'?'<button data-act="del">Borrar mi historial de este navegador</button>':''}
  <ol class="steps mut"><li>Entra en <a href="https://www.spotify.com/account/privacy/">spotify.com → Cuenta → Privacidad</a>.</li><li>Marca <b>«Historial de reproducción ampliado»</b> y solicita los datos.</li><li>Spotify te envía un correo con el ZIP (suele tardar unos días, hasta 30).</li><li>Súbelo aquí entero. Vale también el historial básico de un año.</li></ol>`;
- return`<div class="w pad"><h2 style="margin-bottom:18px">Tu cuenta</h2><div class="two"><div class="card"><h3>Spotify</h3>${sp}</div><div class="card"><h3>Historial completo</h3>${hist}</div></div><p class="mut small" style="margin-top:22px">Tu historial se procesa y se guarda solo en este navegador. Music Tracker no está afiliado a Spotify.</p></div>`;
+ return`<div class="w pad"><h2 style="margin-bottom:18px">Spotify e historial</h2><div class="two"><div class="card"><h3>Spotify</h3>${sp}</div><div class="card"><h3>Historial completo</h3>${hist}</div></div><p class="mut small" style="margin-top:22px">Tu historial se procesa y se guarda solo en este navegador. Music Tracker no está afiliado a Spotify.</p></div>`;
 }
 
 /* ===== router ===== */
 const VIEWS={inicio:rInicio,top:rTop,habitos:rHab,curiosidades:rCur,cuenta:rCuenta};
+const STATS=['top','habitos','curiosidades'],NAVOF={habitos:'top',curiosidades:'top',disco:'discos',lista:'perfil'};
+const statsNav=v=>`<div class="w subnav"><div class="chips">${[['top','Tops'],['habitos','Hábitos'],['curiosidades','Curiosidades']].map(([k,l])=>`<a class="btn${k===v?' on':''}" href="#${k}">${l}</a>`).join('')}</div></div>`;
 function render(){
- const v=S.view;document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!==v);
- document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===v));
+ const v=S.view;if(!document.getElementById(v)){const s=document.createElement('section');s.className='view';s.id=v;$('main').appendChild(s)}
+ document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!==v);
+ const nv=NAVOF[v]||v;document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===nv));
  $('#banner').innerHTML=S.src==='demo'?`<div class="banner"><div class="w"><span>Estás viendo datos de ejemplo.</span><button data-act="exitdemo">Salir del ejemplo</button></div></div>`:'';
- $('#'+v).innerHTML=VIEWS[v]();
+ $('#'+v).innerHTML=(STATS.includes(v)?statsNav(v):'')+VIEWS[v]();
 }
-function route(){const v=location.hash.slice(1);S.view=VIEWS[v]?v:'inicio';render();scrollTo(0,0)}
+function route(){const h=decodeURIComponent(location.hash.slice(1)),b=h.split('/')[0];S.view=VIEWS[b]?b:'inicio';S.param=VIEWS[b]?h.slice(b.length+1):'';render();scrollTo(0,0)}
+window.MT={VIEWS,S,esc,render:()=>render(),route:()=>route(),go:v=>go(v)};
 const go=v=>{if(location.hash==='#'+v)route();else location.hash=v};
 addEventListener('hashchange',route);
 

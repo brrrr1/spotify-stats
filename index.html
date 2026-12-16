@@ -141,6 +141,60 @@ ol.steps li{margin-bottom:4px}
 .stats b{display:block;font-size:21px;font-weight:900;line-height:1.2}
 .stats span{font-size:13px;color:var(--mut)}
 @media(max-width:600px){.row{grid-template-columns:6.5em minmax(0,1fr) 4em;font-size:14px}}
+
+/* social */
+.acct{color:var(--mut);display:flex;padding:8px;border-radius:999px}
+.acct:hover{color:var(--ink)}.acct svg{width:22px;height:22px}
+@media(max-width:799px){.acct{margin-left:auto}}
+.subnav{padding-top:14px}.subnav .chips{margin:0}
+.chips a.btn{padding:7px 15px;min-height:40px}
+.chips a.on{background:var(--ink);color:var(--bg);box-shadow:none}
+.albs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,46%),1fr));gap:16px;margin-top:14px}
+.alb{display:flex;flex-direction:column;gap:2px;color:var(--ink);text-decoration:none}
+.alb b{font-size:15px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.alb span{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv,.cvb,.cvs{display:block;aspect-ratio:1;width:100%;object-fit:cover;border-radius:10px;background:var(--line)}
+.alb .cv{margin-bottom:6px;box-shadow:0 1px 0 var(--line)}
+.nocv{background:linear-gradient(135deg,var(--line),color-mix(in srgb,var(--g) 30%,var(--line)))}
+.st{font-style:normal;color:var(--gd);font-weight:800;letter-spacing:1px}
+.st em{font-style:normal;color:var(--acc)}
+.logs{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.log{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:start;background:var(--pan);border-radius:14px;padding:10px 12px;box-shadow:inset 0 0 0 1px var(--line)}
+.log .cvs{width:56px;border-radius:6px}
+.log a{color:inherit;text-decoration:none}
+.log .lt{line-height:1.3}
+.rv{margin:6px 0 0;white-space:pre-wrap;font-size:15px}
+.usr{font-weight:800;color:var(--gd)!important}
+.mini-b{min-height:34px;padding:4px 12px;font-size:14px}
+.mini-b.on{background:var(--acc);color:#fff;box-shadow:none}
+.dhead{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:24px;align-items:end;margin-bottom:8px}
+@media(max-width:600px){.dhead{grid-template-columns:1fr}.dhead .cvb{max-width:280px}}
+.cvb{border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0/.18)}
+.dstats{display:flex;flex-wrap:wrap;gap:10px 26px}
+.dstats b{display:block;font-size:30px;font-weight:900;line-height:1}
+.dstats span{font-size:13px;color:var(--mut)}
+.form{display:grid;gap:12px}
+.form label{display:grid;gap:4px;font-weight:700;font-size:14px}
+.form textarea,.form input[type=date],.form input[type=password]{font:inherit;font-size:16px;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.form input[type=text],.form input[type=email]{background:var(--bg)}
+.rate{display:flex;align-items:center;gap:14px}
+.rate input{flex:1;accent-color:var(--gd);height:30px}
+.rate output{font-weight:800;color:var(--gd);min-width:9ch}
+.chk{display:flex!important;grid-template-columns:none;align-items:center;gap:8px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.tracks{padding-left:1.4em;margin:8px 0}
+.tracks li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.phead{display:flex;gap:18px;align-items:center;margin-bottom:8px}
+.av{width:84px;height:84px;border-radius:50%;background:var(--g);color:var(--blk);display:grid;place-items:center;font-size:38px;font-weight:900;flex:none}
+.pnums{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px}
+.hist{display:flex;align-items:flex-end;gap:3px;height:70px}
+.hist i{flex:1;background:var(--gd);border-radius:2px 2px 0 0;min-height:2px}
+.lists{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.lists a{display:grid;gap:2px;background:var(--pan);border-radius:14px;padding:14px 16px;color:var(--ink);text-decoration:none;box-shadow:inset 0 0 0 1px var(--line)}
+.litems{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+.litems li{display:grid;grid-template-columns:2em 56px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--pan);border-radius:14px;padding:10px 12px}
+.litems .cvs{width:56px}.litems a{color:inherit;text-decoration:none}
+.mon{margin:22px 0 4px;font-size:15px;text-transform:capitalize;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -148,11 +202,11 @@ ol.steps li{margin-bottom:4px}
 <a class="brand" href="#inicio"><i></i>Music Tracker</a>
 <nav class="tabbar" id="tabbar">
 <a href="#inicio" data-nav="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
-<a href="#top" data-nav="top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Top</a>
-<a href="#habitos" data-nav="habitos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Hábitos</a>
-<a href="#curiosidades" data-nav="curiosidades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>Curiosidades</a>
-<a href="#cuenta" data-nav="cuenta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Cuenta</a>
+<a href="#discos" data-nav="discos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>Discos</a>
+<a href="#top" data-nav="top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Stats</a>
+<a href="#perfil" data-nav="perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Perfil</a>
 </nav>
+<a class="acct" href="#cuenta" aria-label="Spotify e historial" title="Spotify e historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
 </div></header>
 
 <div id="banner"></div>
@@ -166,6 +220,8 @@ ol.steps li{margin-bottom:4px}
 
 <input type="file" id="file" multiple accept=".json,.zip,application/json,application/zip" hidden>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-label="Ficha"><div id="dlgIn"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="app.js"></script>
+<script src="social.js"></script>
 </body>
 </html>
