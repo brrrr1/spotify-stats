@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mis estadísticas de Spotify</title>
+<title>Music Tracker</title>
 <meta name="claude:search" content="Panel de estadísticas personales de Spotify: importas el historial de reproducción ampliado (JSON o ZIP) o conectas la cuenta y ves horas escuchadas, artistas, canciones y álbumes más escuchados, mapa de calor por hora y día, rachas, sesiones, saltos y curiosidades. Fondo oscuro o claro con una franja verde intensa y gráficos de barras. Parecido a stats.fm, Spotify Wrapped o Receiptify.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800;900&display=swap" rel="stylesheet">
@@ -34,7 +34,7 @@ nav .scroll{display:flex;gap:16px;white-space:nowrap;scrollbar-width:none}
 nav .scroll a{color:var(--mut);text-decoration:none;font-weight:600;font-size:15px;padding:12px 0}
 nav .scroll a:hover{color:var(--ink)}
 </style>
-<nav><div class="w"><b><i></i>Mis datos</b><div class="scroll"><a href="#resumen">Resumen</a><a href="#top">Top</a><a href="#habitos">Hábitos</a><a href="#curiosidades">Curiosidades</a><a href="#descubrimientos">Descubrimientos</a><a href="#directo">En directo</a><a href="#fuente">Tus datos</a></div></div></nav>
+<nav><div class="w"><b><i></i>Music Tracker</b><div class="scroll"><a href="#resumen">Resumen</a><a href="#top">Top</a><a href="#habitos">Hábitos</a><a href="#curiosidades">Curiosidades</a><a href="#descubrimientos">Descubrimientos</a><a href="#directo">En directo</a><a href="#fuente">Tus datos</a></div></div></nav>
 
 <style>
 .hero{background:var(--g);color:var(--blk);padding:36px 0 28px}
@@ -68,6 +68,7 @@ nav .scroll a:hover{color:var(--ink)}
 <div id="barcap">Toca una barra para ver el mes</div>
 <div class="years" id="years"></div>
 </div></header>
+<div class="w hide" id="liveCall"><div class="callout"><b>Estás viendo tu Spotify en directo.</b> <span class="mut">Las horas, los hábitos, las curiosidades y las fichas salen de tu historial completo: impórtalo en <a href="#fuente">Tus datos</a> y se quedará guardado en este navegador.</span></div></div>
 
 <style>
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
@@ -90,6 +91,8 @@ nav .scroll a:hover{color:var(--ink)}
 <p class="mut" id="topP">Ordenado por tiempo de escucha. Una reproducción cuenta a partir de 30 segundos, como en Spotify.</p>
 <div class="tabs" id="tType"><button data-v="artist" class="on">Artistas</button><button data-v="track">Canciones</button><button data-v="album">Álbumes</button><button data-v="pod">Podcasts</button></div>
 <div class="tabs" id="tMet"><button data-v="ms" class="on">Por tiempo</button><button data-v="n">Por reproducciones</button></div>
+<input type="text" id="q" placeholder="Buscar en todo tu historial…" autocomplete="off" spellcheck="false" aria-label="Buscar">
+<p class="mut small" style="margin:0 0 10px">Toca cualquier fila para ver su ficha.</p>
 <ol class="rank" id="rank"></ol>
 </div></section>
 
@@ -183,6 +186,7 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px;border-top:1px solid 
 <h3 style="margin-bottom:10px">1 · Historial completo (recomendado)</h3>
 <label class="drop" id="drop"><b>Suelta aquí tu ZIP o tus JSON</b><span class="mut">o toca para elegirlos</span><input type="file" id="file" multiple accept=".json,.zip,application/json,application/zip" hidden></label>
 <div id="status"></div>
+<button id="bDel" class="hide" style="margin:6px 0 10px">Borrar mi historial de este navegador</button>
 <ol class="mut" style="padding-left:1.2em">
 <li>Entra en <a href="https://www.spotify.com/account/privacy/">spotify.com → Cuenta → Privacidad</a>.</li>
 <li>Marca <b>«Historial de reproducción ampliado»</b> y solicita los datos.</li>
@@ -197,7 +201,30 @@ footer{padding:28px 0 48px;color:var(--mut);font-size:14px;border-top:1px solid 
 </div>
 </div></section>
 
-<footer><div class="w">Hecho con la Web API de Spotify y tu exportación de datos. No afiliado a Spotify. Datos solo en este navegador.</div></footer>
+<style>
+.dlg{position:fixed;inset:0;z-index:20;background:rgb(0 0 0/.55);display:none;align-items:flex-end;justify-content:center}
+.dlg.on{display:flex}
+.dlg>div{background:var(--bg);width:min(780px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px clamp(16px,4vw,28px) 32px}
+@media(min-width:800px){.dlg{align-items:center}.dlg>div{border-radius:20px}}
+.dlg h2{font-size:clamp(26px,5vw,38px);overflow-wrap:anywhere;margin-top:6px}
+.dlg .x{float:right;margin-left:10px}
+.dlg h3{font-size:19px;margin:22px 0 10px}
+.mini{display:flex;align-items:flex-end;gap:2px;height:110px;margin:8px 0 4px}
+.mini i{flex:1;background:var(--gd);border-radius:2px 2px 0 0;min-height:1px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:10px;margin:16px 0}
+.stats div{background:var(--pan);border-radius:12px;padding:12px 14px}
+.stats b{display:block;font-size:22px;font-weight:900;line-height:1.2}
+.stats span{font-size:13px;color:var(--mut)}
+.rank li[data-k]{cursor:pointer}
+.rank li[data-k]:hover{box-shadow:inset 0 0 0 2px var(--gd)}
+#q{max-width:440px}
+.callout{background:var(--pan);border-radius:16px;padding:18px 20px;margin:24px 0 0;border-left:5px solid var(--acc)}
+.hide{display:none!important}
+.dlg a.btn{background:var(--g);color:var(--blk)}
+</style>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-label="Ficha"><div id="dlgIn"></div></div>
+
+<footer><div class="w">Music Tracker · Datos de Spotify (Web API y tu exportación). No afiliado a Spotify. Tu historial se guarda solo en este navegador.</div></footer>
 
 <script>
 {
@@ -254,8 +281,9 @@ async function readFiles(files){
  const seen=new Set(),u=[];for(const p of out){const k=p.t+SEP+p.track+SEP+p.ms;if(!seen.has(k)){seen.add(k);u.push(p)}}
  u.sort((a,b)=>a.t-b.t);
  S.plays=u;S.src='file';S.year='all';
- st.textContent='Listo: '+N(u.length)+' reproducciones de '+nf+' archivo'+(nf>1?'s':'')+'.';
+ st.textContent='Listo: '+N(u.length)+' reproducciones de '+nf+' archivo'+(nf>1?'s':'')+'. Guardando…';
  render();location.hash='resumen';
+ DB.set('plays',u).then(ok=>{$('#status').textContent='Listo: '+N(u.length)+' reproducciones. '+(ok?'Guardadas en este navegador: no tendrás que volver a subirlas.':'No he podido guardarlas en este navegador; tendrás que volver a subirlas la próxima vez.')});
 }
 
 /* ---------- datos de ejemplo ---------- */
@@ -294,6 +322,11 @@ const view=()=>S.year==='all'?S.plays:S.plays.filter(p=>new Date(p.t).getFullYea
 
 /* ---------- render principal ---------- */
 function render(){
+ const live=S.src==='live';
+ ['#top','#habitos','#curiosidades','#descubrimientos','#years'].forEach(s=>$(s).classList.toggle('hide',live));
+ document.querySelectorAll('nav .scroll a').forEach(a=>a.classList.toggle('hide',live&&/top|habitos|curiosidades|descubrimientos/.test(a.getAttribute('href'))));
+ $('#liveCall').classList.toggle('hide',!live);$('#bDel').classList.toggle('hide',S.src!=='file');
+ if(live)return renderLiveHero();
  const all=S.plays,P=view(),M=P.filter(p=>!p.pod);
  $('#srcTag').textContent=S.src==='demo'?'Datos de ejemplo · importa los tuyos abajo':S.src==='file'?'Tu historial importado':'';
  const yrs=[...new Set(all.map(p=>new Date(p.t).getFullYear()))].sort();
@@ -319,13 +352,15 @@ function render(){
  renderTop(P);renderHabits(P);renderCur(P);renderDisc();
 }
 
+const nq=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function renderTop(P){
- const a=agg(P,KF[S.type]),t=top(a,S.metric,25),mx=Math.max(1,...t.map(x=>x[S.metric]));
+ let a=agg(P,KF[S.type]);const q=nq(S.q||'').trim();if(q)a=a.filter(x=>nq(x.k).includes(q));
+ const t=top(a,S.metric,q?60:25),mx=Math.max(1,...t.map(x=>x[S.metric]));
  $('#topH').textContent={artist:'Tus artistas',track:'Tus canciones',album:'Tus álbumes',pod:'Tus podcasts'}[S.type]+(S.year==='all'?' de siempre':' de '+S.year);
  $('#rank').innerHTML=t.length?t.map((x,i)=>{
   const [n1,n2]=S.type==='artist'||S.type==='pod'?[x.k,`Desde ${fM(x.first)}`]:[x.k.split(SEP)[1],x.k.split(SEP)[0]];
   const main=S.metric==='ms'?fH(x.ms):N(x.n)+' rep.',sec=S.metric==='ms'?N(x.n)+' rep.':fH(x.ms);
-  return`<li><span class="bg" style="width:${x[S.metric]/mx*100}%"></span><span class="n">${i+1}</span><div><div class="t">${esc(n1)}</div><div class="s">${esc(n2)}</div></div><div class="v">${esc(main)}<small>${esc(sec)}</small></div></li>`}).join(''):'<li><span></span><div class="mut">Nada por aquí en este periodo.</div><span></span></li>';
+  return`<li data-t="${S.type}" data-k="${esc(x.k)}"><span class="bg" style="width:${x[S.metric]/mx*100}%"></span><span class="n">${i+1}</span><div><div class="t">${esc(n1)}</div><div class="s">${esc(n2)}</div></div><div class="v">${esc(main)}<small>${esc(sec)}</small></div></li>`}).join(''):`<li><span></span><div class="mut">${q?'Nada coincide con tu búsqueda.':'Nada por aquí en este periodo.'}</div><span></span></li>`;
 }
 
 function rows(el,data,fmt=v=>fH(v)){const mx=Math.max(1,...data.map(d=>d[1]));$(el).innerHTML=data.length?data.map(([l,v,x])=>`<div class="row"><span>${esc(l)}</span><div class="b"><i style="width:${v/mx*100}%"></i></div><span class="x">${esc(x??fmt(v))}</span></div>`).join(''):'<p class="mut">Sin datos de este tipo en tu exportación.</p>'}
@@ -399,12 +434,69 @@ function renderDisc(){
  for(const x of a){const k=new Date(x.first).getFullYear();y.set(k,(y.get(k)||0)+1)}
  rows('#disc',[...y].sort((a,b)=>a[0]-b[0]).map(([k,v])=>[String(k),v,N(v)]));
  const t=top(a,'ms',10);
- $('#firsts').innerHTML=t.map((x,i)=>`<li><span class="n">${i+1}</span><div><div class="t">${esc(x.k)}</div><div class="s">Primera escucha: ${esc(fD(x.first))} · «${esc(x.p.track)}»</div></div><div class="v">${esc(fH(x.ms))}</div></li>`).join('');
+ $('#firsts').innerHTML=t.map((x,i)=>`<li data-t="artist" data-k="${esc(x.k)}"><span class="n">${i+1}</span><div><div class="t">${esc(x.k)}</div><div class="s">Primera escucha: ${esc(fD(x.first))} · «${esc(x.p.track)}»</div></div><div class="v">${esc(fH(x.ms))}</div></li>`).join('');
 }
+
+/* ---------- héroe en directo ---------- */
+function renderLiveHero(){
+ const L=S.live,A=L.A.short_term,T=L.T.short_term,LA=L.A.long_term,lid=new Set(LA.map(a=>a.id)),mid=new Set(L.A.medium_term.map(a=>a.id));
+ const art=t=>(t.artists||[]).map(a=>a.name).join(', ');
+ $('#srcTag').textContent='Tu Spotify en directo';
+ $('#h1').textContent=A[0]?`Tu nº 1 ahora mismo es ${A[0].name}`:`Hola, ${L.me.display_name||L.me.id}`;
+ $('#sub').textContent=(T[0]?`Tu canción de las últimas 4 semanas es «${T[0].name}» de ${art(T[0])}.`:'')+(LA[0]?` En el último año manda ${LA[0].name}.`:'');
+ const yrs=L.T.long_term.map(t=>parseInt(t.album?.release_date)).filter(y=>y>1900);
+ const dec=yrs.length?(()=>{const c=new Map();yrs.forEach(y=>{const d=Math.floor(y/10)*10;c.set(d,(c.get(d)||0)+1)});return'Los '+String([...c].reduce((a,b)=>b[1]>a[1]?b:a)[0]).slice(2)})():'—';
+ const ra=new Set(L.recent.map(x=>x.track?.artists?.[0]?.id));
+ const K=[[A.filter(a=>mid.has(a.id)&&lid.has(a.id)).length,'artistas que nunca faltan'],[A.filter(a=>!lid.has(a.id)).length,'artistas nuevos en tu radar'],[dec,'tu década (top del año)'],[ra.size,'artistas en tus últimas 50'],[T.length?Math.round(T.filter(t=>t.explicit).length/T.length*100)+' %':'—','explícitas en tu top'],[L.now?.item?(L.now.is_playing?'Sonando':'En pausa'):'Nada','ahora mismo']];
+ $('#kpis').innerHTML=K.map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+ const hr=Array(24).fill(0);L.recent.forEach(x=>hr[new Date(x.played_at).getHours()]++);const mx=Math.max(1,...hr);
+ $('#bars').innerHTML=hr.map((v,k)=>`<i data-k="${k}" data-v="${v}" style="height:${v/mx*100}%" title="${k}:00 · ${v}"></i>`).join('');
+ $('#ax0').textContent='0:00';$('#ax1').textContent='23:00';
+ $('#barcap').textContent='Tus últimas 50 canciones, por hora del día. Toca una barra.';
+}
+
+/* ---------- fichas ---------- */
+function openDetail(t,k){
+ const P=S.plays.filter(p=>KF[t](p)===k);if(!P.length)return;
+ const isA=t==='artist'||t==='pod',[ar,nm]=isA?['',k]:k.split(SEP);
+ const ms=sum(P,p=>p.ms),n=sum(P,p=>p.ms>=3e4?1:0),sk=sum(P,p=>p.skip?1:0),first=P[0].t,last=P[P.length-1].t;
+ const days=new Map();P.forEach(p=>{const d=dk(p.t);days.set(d,(days.get(d)||0)+(p.ms>=3e4?1:0))});
+ const rk=top(agg(S.plays,KF[t]),'ms',1e9).findIndex(x=>x.k===k)+1;
+ const hr=Array(24).fill(0),dw=Array(7).fill(0);P.forEach(p=>{const d=new Date(p.t);hr[d.getHours()]+=p.ms;dw[(d.getDay()+6)%7]+=p.ms});
+ const mm=new Map();P.forEach(p=>{const d=new Date(p.t),m=d.getFullYear()*12+d.getMonth();mm.set(m,(mm.get(m)||0)+p.ms)});
+ const m0=Math.min(...mm.keys()),m1=Math.max(...mm.keys()),bars=[];for(let m=m0;m<=m1;m++)bars.push([m,mm.get(m)||0]);const bmx=Math.max(1,...bars.map(b=>b[1]));
+ const ml=m=>new Date(Math.floor(m/12),m%12,1).toLocaleDateString('es-ES',{month:'short',year:'numeric'});
+ const bestM=bars.reduce((a,b)=>b[1]>a[1]?b:a);
+ const lab={artist:'Artista',track:'Canción',album:'Álbum',pod:'Podcast'}[t];
+ const li=(arr,tt,sub)=>arr.map((x,i)=>`<li data-t="${tt}" data-k="${esc(x.k)}"><span class="n">${i+1}</span><div><div class="t">${esc(tt==='artist'?x.k:x.k.split(SEP)[1])}</div><div class="s">${esc(sub(x))}</div></div><div class="v">${esc(fH(x.ms))}<small>${N(x.n)} rep.</small></div></li>`).join('');
+ let extra='';
+ if(t==='artist'){const tr=top(agg(P,KF.track),'ms',10),al=top(agg(P,KF.album),'ms',6);extra=`<h3>Sus canciones que más escuchas</h3><ol class="rank">${li(tr,'track',x=>'Desde '+fM(x.first))}</ol>`+(al.length?`<h3>Sus álbumes</h3><ol class="rank">${li(al,'album',x=>'Desde '+fM(x.first))}</ol>`:'')}
+ if(t==='album'){const tr=top(agg(P,KF.track),'ms',30);extra=`<h3>Canciones del álbum que has escuchado</h3><ol class="rank">${li(tr,'track',x=>'Desde '+fM(x.first))}</ol><h3>Artista</h3><ol class="rank">${li(agg(S.plays.filter(p=>p.artist===ar&&!p.pod),KF.artist),'artist',x=>'Ver ficha completa')}</ol>`}
+ if(t==='track'){const bd=[...days].sort((a,b)=>b[1]-a[1]).slice(0,3).filter(d=>d[1]>0);extra=(bd.length?`<h3>Los días que más la pusiste</h3><div class="rows">${bd.map(([d,c])=>`<div class="row"><span>${esc(fD(k2d(d)))}</span><div class="b"><i style="width:${c/bd[0][1]*100}%"></i></div><span class="x">${c}×</span></div>`).join('')}</div>`:'')+`<h3>Artista</h3><ol class="rank">${li(agg(S.plays.filter(p=>p.artist===ar&&!p.pod),KF.artist),'artist',x=>'Ver ficha completa')}</ol>`}
+ const ph=hr.indexOf(Math.max(...hr)),pd=dw.indexOf(Math.max(...dw));
+ const sq=encodeURIComponent((isA?k:nm+' '+ar).slice(0,120));
+ $('#dlgIn').innerHTML=`<button class="x" id="dlgX" aria-label="Cerrar">Cerrar</button><span class="mut small">${lab}${rk?` · nº ${rk} de tu historial`:''}</span><h2>${esc(isA?k:nm)}</h2>${ar?`<p class="mut" style="margin:6px 0 0">${esc(ar)}</p>`:''}
+ <div class="stats"><div><b>${esc(fH(ms))}</b><span>escuchando</span></div><div><b>${N(n)}</b><span>reproducciones</span></div><div><b>${N([...days.values()].filter(v=>v).length)}</b><span>días distintos</span></div><div><b>${P[0].ex?pct(sk,P.length):'—'}</b><span>veces saltada</span></div><div><b>${esc(fD(first))}</b><span>primera escucha</span></div><div><b>${esc(fD(last))}</b><span>última escucha</span></div></div>
+ <h3>Mes a mes</h3><div class="mini">${bars.map(([m,v])=>`<i style="height:${v/bmx*100}%" title="${esc(ml(m))}: ${esc(fH(v))}"></i>`).join('')}</div><div class="axis"><span>${esc(ml(m0))}</span><span>${esc(ml(m1))}</span></div>
+ <p class="mut small">Su mejor mes: ${esc(new Date(Math.floor(bestM[0]/12),bestM[0]%12,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'}))} (${esc(fH(bestM[1]))}). Suele sonar los ${esc(DOW[pd].toLowerCase().replace(/o$/,'os'))} hacia las ${ph}:00.</p>
+ ${extra}<p style="margin-top:22px"><a class="btn" href="https://open.spotify.com/search/${sq}">Abrir en Spotify</a></p>`;
+ $('#dlg').classList.add('on');$('#dlgIn').scrollTop=0;$('#dlgX').focus();
+}
+const closeDlg=()=>$('#dlg').classList.remove('on');
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg'||e.target.id==='dlgX')return closeDlg();const li=e.target.closest('li[data-k]');if(li)openDetail(li.dataset.t,li.dataset.k)});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
+['#rank','#firsts'].forEach(s=>$(s).addEventListener('click',e=>{const li=e.target.closest('li[data-k]');if(li)openDetail(li.dataset.t,li.dataset.k)}));
+$('#q').addEventListener('input',e=>{S.q=e.target.value;renderTop(view())});
+
+/* ---------- guardado local (IndexedDB) ---------- */
+const DB={o:null,open(){return this.o||(this.o=new Promise((ok,ko)=>{const r=indexedDB.open('musictracker',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}))},
+ async run(mode,fn){try{const d=await this.open();return await new Promise(ok=>{const tx=d.transaction('kv',mode),st=tx.objectStore('kv'),q=fn(st);tx.oncomplete=()=>ok(q&&q.result!==undefined?q.result:true);tx.onerror=tx.onabort=()=>ok(null)})}catch(e){return null}},
+ get(k){return this.run('readonly',s=>s.get(k))},set(k,v){return this.run('readwrite',s=>s.put(v,k))},del(k){return this.run('readwrite',s=>s.delete(k))}};
+$('#bDel').addEventListener('click',async()=>{await DB.del('plays');S.plays=demo();S.src=S.live?'live':'demo';S.year='all';$('#status').textContent='Historial borrado de este navegador.';render()});
 
 /* ---------- eventos ---------- */
 $('#years').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.year=b.dataset.y;render()});
-$('#bars').addEventListener('click',e=>{const i=e.target.closest('i');if(!i)return;document.querySelectorAll('#bars i.on').forEach(x=>x.classList.remove('on'));i.classList.add('on');const k=+i.dataset.k;$('#barcap').textContent=`${new Date(Math.floor(k/12),k%12,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'})}: ${fH(+i.dataset.v)}`});
+$('#bars').addEventListener('click',e=>{const i=e.target.closest('i');if(!i)return;document.querySelectorAll('#bars i.on').forEach(x=>x.classList.remove('on'));i.classList.add('on');const k=+i.dataset.k;if(S.src==='live'){$('#barcap').textContent=`${k}:00 · ${i.dataset.v} canciones`;return}$('#barcap').textContent=`${new Date(Math.floor(k/12),k%12,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'})}: ${fH(+i.dataset.v)}`});
 const tabs=(id,key,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn()});
 tabs('#tType','type',()=>renderTop(view()));tabs('#tMet','metric',()=>renderTop(view()));tabs('#tRange','range',()=>renderLive());
 $('#bImp').addEventListener('click',()=>{location.hash='';location.hash='fuente';$('#file').click()});
@@ -458,6 +550,7 @@ async function loadLive(){
  if(!v(0)){$('#liveNote').innerHTML='<p>No he podido leer tu cuenta ('+esc(res[0].reason?.message)+'). Si tu cuenta no es la dueña de la app, pide que te añadan como usuario en el panel.</p>';return}
  S.live={me:v(0),now:v(1),recent:v(2)?.items||[],A:{},T:{}};R.forEach((r,i)=>{S.live.A[r]=v(3+i)?.items||[];S.live.T[r]=v(6+i)?.items||[]});
  $('#liveNote').style.display='none';$('#live').classList.add('on');renderLive();
+ if(S.src==='demo'){S.src='live';render()}
 }
 function renderLive(){
  const L=S.live;if(!L)return;
@@ -479,11 +572,11 @@ function renderLive(){
  if(L.recent.length){const ra=new Set(L.recent.map(x=>x.track.artists?.[0]?.id));const t0=Date.parse(L.recent[L.recent.length-1].played_at),t1=Date.parse(L.recent[0].played_at);add('Últimas 50',`${ra.size} artistas`,`Distintos en tus últimas 50 canciones, escuchadas en ${fH(t1-t0)}.`)}
  $('#lCur').innerHTML=C.join('');
 }
-$('#bOut').addEventListener('click',()=>{ss.del('sp_tok');S.live=null;$('#live').classList.remove('on');$('#liveNote').style.display='';setupConnect()});
+$('#bOut').addEventListener('click',()=>{ss.del('sp_tok');S.live=null;if(S.src==='live'){S.src='demo';render()}$('#live').classList.remove('on');$('#liveNote').style.display='';setupConnect()});
 
 /* ---------- arranque ---------- */
-S.plays=demo();render();
-fetch('config.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(j=>{DEF_CID=j.clientId||''}).catch(()=>{}).finally(setupConnect);
+(async()=>{const st=await DB.get('plays');if(Array.isArray(st)&&st.length){S.plays=st;S.src='file';$('#status').textContent='Usando tu historial guardado ('+N(st.length)+' reproducciones).'}else S.plays=demo();render();if(S.live&&S.src==='demo'){S.src='live';render()}})();
+(window.fetch?fetch('config.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(j=>{DEF_CID=j.clientId||''}):Promise.resolve()).catch(()=>{}).finally(setupConnect);
 callback().then(loadLive);
 }
 </script>
