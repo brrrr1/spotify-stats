@@ -45,7 +45,7 @@ const country=c=>c?(c==='XW'?'Mundial':c==='XE'?'Europa':(dn?.of(c)||c)):'';
 /* ---------- piezas ---------- */
 const offCard=()=>`<div class="w pad"><div class="card empty"><h3>La parte social no está disponible</h3><p class="mut">${offWhy==='key'?'Falta la clave pública de la base de datos en <code>config.json</code>.':'No se pudo cargar la base de datos. Prueba a recargar la página.'}</p></div></div>`;
 const loading=id=>`<div class="w pad" id="${id}"><p class="mut">Cargando…</p></div>`;
-const albumCard=a=>`<a class="alb" href="#disco/${esc(a.mbid)}">${coverImg(a.mbid)}<b>${esc(a.title)}</b><span>${esc(a.artist||'')}${a.year?' · '+a.year:''}${a.type&&a.type!=='Album'?' · '+tType(a.type):''}</span>${a.extra?`<i class="st">${a.extra}</i>`:a.rating?`<i class="st">${stars(+a.rating)}${a.liked?' <em>♥</em>':''}</i>`:a.liked?'<i class="st"><em>♥</em></i>':''}</a>`;
+const albumCard=a=>`<a class="alb" href="#disco/${esc(a.mbid)}">${coverImg(a.mbid)}<b>${esc(a.title)}</b><span>${[a.artist,a.year,a.type&&a.type!=='Album'?tType(a.type):''].filter(Boolean).map(esc).join(' · ')}</span>${a.extra?`<i class="st">${a.extra}</i>`:a.rating?`<i class="st">${stars(+a.rating)}${a.liked?' <em>♥</em>':''}</i>`:a.liked?'<i class="st"><em>♥</em></i>':''}</a>`;
 const userLink=p=>p?`<a class="usr" href="#perfil/${esc(p.username)}">${esc(p.display_name||p.username)}</a>`:'alguien';
 const person=p=>`<li><a href="#perfil/${esc(p.username)}"><span class="avs">${esc((p.display_name||p.username||'?')[0].toUpperCase())}</span><div><b>${esc(p.display_name||p.username)}</b><div class="mut small">@${esc(p.username)}</div></div></a></li>`;
 const logItem=(l,withUser,extra='')=>`<li class="log" data-id="${l.id||''}"><a href="#disco/${esc(l.mbid)}">${coverImg(l.mbid,'cvs',250)}</a><div><div class="lt">${withUser?userLink(l.profiles)+' · ':''}<a href="#disco/${esc(l.mbid)}"><b>${esc(l.title)}</b></a> <span class="mut">${esc(l.artist)}${l.year?' · '+l.year:''}</span></div><div class="st">${stars(+l.rating)}${l.liked?' <em>♥</em>':''} <span class="mut small">${fDate(l.listened_on)}</span></div>${l.review?`<p class="rv">${esc(l.review)}</p>`:''}</div>${extra}</li>`;
@@ -86,7 +86,7 @@ MT.VIEWS.discos=()=>{
  <h3 style="margin-top:28px">Lo último en Music Tracker</h3><ul class="logs" id="feedA"><li class="mut">Cargando…</li></ul></div>`;
 };
 function topAlbums(){const m=new Map();for(const p of S.plays){if(p.pod||!p.album)continue;const k=p.artist+'\u0001'+p.album;m.set(k,(m.get(k)||0)+p.ms)}return[...m].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k])=>{const [artist,title]=k.split('\u0001');return{artist,title}})}
-const SEL='id,mbid,title,artist,year,rating,liked,review,listened_on,user_id,profiles(username,display_name)';
+const SEL='id,mbid,title,artist,year,rating,liked,review,listened_on,user_id,profiles!logs_user_id_fkey(username,display_name)';
 async function fillDiscos(){
  if(S.mbq)runSearch(S.mbq);
  const [all,users,logsN,revN,pop,best]=await Promise.all([
@@ -128,7 +128,8 @@ async function fillArtist(id){
  const st=list.length?(await sb.from('album_rank').select('*').in('mbid',list.map(x=>x.mbid))).data||[]:[];const sm=new Map(st.map(s=>[s.mbid,s]));
  const deco=x=>{const s=sm.get(x.mbid);return{...x,artist:'',extra:s?`${s.avg_rating?(+s.avg_rating).toLocaleString('es-ES',{maximumFractionDigits:1})+' ★ · ':''}${NF(s.logs)} ${s.logs==1?'escucha':'escuchas'}`:''}};
  const ls=a['life-span']||{},links=(a.relations||[]).filter(r=>r.url&&['official homepage','wikipedia','wikidata','youtube','bandcamp','social network','streaming','free streaming','soundcloud'].includes(r.type)).slice(0,10);
- const linkName=r=>{try{const h=new URL(r.url.resource).hostname.replace(/^www\./,'');return r.type==='official homepage'?'Web oficial':h}catch(e){return r.type}};
+ const NICE={'open.spotify.com':'Spotify','deezer.com':'Deezer','music.apple.com':'Apple Music','itunes.apple.com':'Apple Music','youtube.com':'YouTube','music.youtube.com':'YouTube Music','twitter.com':'X (Twitter)','x.com':'X','instagram.com':'Instagram','facebook.com':'Facebook','soundcloud.com':'SoundCloud','tiktok.com':'TikTok','tidal.com':'Tidal','wikidata.org':'Wikidata','pandora.com':'Pandora','music.amazon.com':'Amazon Music','genius.com':'Genius','discogs.com':'Discogs'};
+ const linkName=r=>{try{const h=new URL(r.url.resource).hostname.replace(/^www\./,'');return r.type==='official homepage'?'Web oficial':/wikipedia/.test(h)?'Wikipedia':/bandcamp/.test(h)?'Bandcamp':/amazon/.test(h)?'Amazon Music':/napster/.test(h)?'Napster':NICE[h]||h}catch(e){return r.type}};
  const hp=S.plays.length?S.plays.filter(p=>!p.pod&&nq(p.artist)===nq(a.name)):[];const hms=hp.reduce((s,p)=>s+p.ms,0);
  const liveA=S.live?['short_term','medium_term','long_term'].map(r=>[r,S.live.A[r].findIndex(x=>nq(x.name)===nq(a.name))]).filter(x=>x[1]>=0):[];
  el.innerHTML=`<div class="phead"><div class="av art">${esc(a.name[0])}</div><div><span class="mut small">${esc(tType(a.type)||'Artista')}${a.disambiguation?' · '+esc(a.disambiguation):''}</span><h2>${esc(a.name)}</h2>
@@ -151,10 +152,10 @@ async function fillDisco(id){
  let ids=[];if(me){const {data:f}=await sb.from('follows').select('followee').eq('follower',me.u.id);ids=(f||[]).map(x=>x.followee)}
  const [st,rv,mine,allR,fr]=await Promise.all([
   sb.from('album_stats').select('*').eq('mbid',id).maybeSingle().then(r=>r.data),
-  sb.from('logs').select('id,rating,liked,review,listened_on,user_id,profiles(username,display_name),review_likes(user_id)').eq('mbid',id).not('review','is',null).neq('review','').order('created_at',{ascending:false}).limit(50).then(r=>r.data||[]),
+  sb.from('logs').select('id,rating,liked,review,listened_on,user_id,profiles!logs_user_id_fkey(username,display_name),review_likes(user_id)').eq('mbid',id).not('review','is',null).neq('review','').order('created_at',{ascending:false}).limit(50).then(r=>r.data||[]),
   me?sb.from('logs').select('*').eq('mbid',id).eq('user_id',me.u.id).order('listened_on',{ascending:false}).then(r=>r.data||[]):[],
   sb.from('logs').select('rating').eq('mbid',id).not('rating','is',null).limit(1000).then(r=>(r.data||[]).map(x=>x.rating)),
-  ids.length?sb.from('logs').select('rating,liked,listened_on,profiles(username,display_name)').eq('mbid',id).in('user_id',ids).order('listened_on',{ascending:false}).limit(30).then(r=>r.data||[]):[]]);
+  ids.length?sb.from('logs').select('rating,liked,listened_on,profiles!logs_user_id_fkey(username,display_name)').eq('mbid',id).in('user_id',ids).order('listened_on',{ascending:false}).limit(30).then(r=>r.data||[]):[]]);
  const h=histFor(A),rel=(g.releases||[]).slice().sort((a,b)=>(a.status==='Official'?0:1)-(b.status==='Official'?0:1)||String(a.date||'9').localeCompare(String(b.date||'9')))[0];
  const mbR=g.rating&&g.rating.value?`${(+g.rating.value).toLocaleString('es-ES',{maximumFractionDigits:1})} ★ (${g.rating['votes-count']} votos)`:'';
  el.innerHTML=`<div class="dhead">${coverImg(id,'cvb',500)}<div><span class="mut small">${esc([tType(A.type),...A.sec.map(tType)].join(' · ')||'Disco')}${A.date?' · '+fDate(A.date):''}</span><h2>${esc(A.title)}</h2><p style="margin:6px 0 12px;font-weight:700">${arts.length?arts.map(a=>`<a href="#artista/${esc(a.id)}">${esc(a.name)}</a>`).join(', '):esc(A.artist)}</p>
